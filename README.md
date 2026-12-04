@@ -35,7 +35,7 @@ Breakpoints on lines 25 and 18 do hit under runtime async (the bug case asserts 
 `.github/workflows/repro.yml` runs both cases on ubuntu-24.04. It is green only when the bug case shows the bug and the control case is clean. Each case also fails if the debugger or app did not run, or if the frame names do not prove the expected async model (`Chain.Inner()` vs `Chain.<Inner>d__N.MoveNext()`). The job summary has a table per case and the transcripts are uploaded as an artifact.
 
 CI: [run 47409467652](https://github.com/TheCodeTraveler/netcoredbg-runtime-async-step-repro/actions/runs/47409467652)
-Upstream issue: (to be filed)
+Upstream issue: [Samsung/netcoredbg#266](https://github.com/Samsung/netcoredbg/issues/266)
 
 ## Root cause
 
