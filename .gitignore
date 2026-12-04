@@ -2,3 +2,6 @@ out-*/
 results/
 bin/
 obj/
+.netcoredbg_hist
+.netcoredbg/
+netcoredbg/
