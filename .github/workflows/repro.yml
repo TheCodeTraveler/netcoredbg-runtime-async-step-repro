@@ -1,0 +1,63 @@
+name: repro
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  netcoredbg-step-over-await:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK from global.json
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install netcoredbg 3.2.0-1092
+        run: ./install-netcoredbg.sh "$RUNNER_TEMP/netcoredbg"
+
+      - name: Run bug leg (runtime async on, expect Step Over to leave the method)
+        id: bug
+        continue-on-error: true
+        run: ./run-leg.sh on "$RUNNER_TEMP/netcoredbg"
+
+      - name: Run control leg (runtime async off, expect Step Over to stay in the method)
+        id: control
+        continue-on-error: true
+        run: ./run-leg.sh off "$RUNNER_TEMP/netcoredbg"
+
+      - name: Assert the bug is shown and the control is clean
+        if: always()
+        run: |
+          {
+            echo "## netcoredbg Step Over on a suspending await"
+            echo
+            echo "| Leg | Expected | Observed stops | Result |"
+            echo "|---|---|---|---|"
+            for leg in bug control; do
+              f="results/$leg/result.json"
+              if [ -f "$f" ]; then
+                stops=$(jq -r .stops "$f"); status=$(jq -r .status "$f")
+              else
+                stops="(leg did not run)"; status=fail
+              fi
+              case $leg in
+                bug) expected="Step Over on line 24 ends in the caller Middle:17" ;;
+                control) expected="Step Over on line 24 stops on Inner:25" ;;
+              esac
+              echo "| $leg | $expected | \`${stops//|/\\|}\` | $status |"
+            done
+            echo
+            echo "Green only when the bug leg shows the bug AND the control leg is clean."
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "${{ steps.bug.outcome }}" = success ] && [ "${{ steps.control.outcome }}" = success ]
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results/
